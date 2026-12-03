@@ -57,7 +57,7 @@ Con el entorno virtual activo, el indicador de la terminal comienza con (venv).
 Con el entorno virtual activo:
 
 En bash:
-python3 graficador_series_3d.py
+python3 graficadora.py
 
 Se abrira una ventana con un grafico 3D ya dibujado (la solucion de la actividad)
 
