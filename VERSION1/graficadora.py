@@ -1,24 +1,7 @@
-"""
-Graficador 3D de una serie de dos variables independientes
 
-    u(x, t) = sum_{n = n_min}^{n_max}  T_n(x, t)
-
-El usuario escribe el TÉRMINO GENERAL T_n(x, t) como texto, elige desde qué n
-hasta qué n sumar, y se grafica la superficie u(x, t) en 3D. La línea roja
-marca el valor de la segunda variable elegido con el slider.
-
-Variables:   x, t (o y), n
-Parámetros:  L, a            (se editan en la interfaz)
-Constantes:  pi, E (o e), I
-Funciones:   sin, cos, exp, sqrt, sinh, cosh, log, Abs, factorial, ...
-Potencias:   ** o ^   (también vale  n!  y  2x  en lugar de  2*x)
-
-La función y los parámetros se guardan con el botón "Guardar función" en un
-archivo JSON junto a este script y se cargan solos al volver a abrir el programa.
-"""
 import os
 
-# Fuerza a matplotlib a usar PySide6 (si tienes PyQt instalado también, evita mezclas)
+
 os.environ.setdefault("QT_API", "pyside6")
 
 import json
@@ -38,7 +21,7 @@ from sympy.parsing.sympy_parser import (
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
-from mpl_toolkits.mplot3d import Axes3D  # noqa: F401  (registra la proyección '3d')
+from mpl_toolkits.mplot3d import Axes3D  
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -57,13 +40,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-# ---------------------------------------------------------------------------
-# Configuración guardada
-# ---------------------------------------------------------------------------
+
+#configuracion guardada
+
 CONFIG_FILE = Path(__file__).resolve().parent / "serie_guardada.json"
 
-# Valores por defecto: solución de la ecuación de onda con extremos fijos,
-# u(x,0) = x, u_t(x,0) = 0  ->  A_n = 2L(-1)^(n+1)/(n*pi)
+# aca esta la solución de la ecuación de onda con extremos fijos
 DEFAULTS = {
     "expr": "2*L*(-1)**(n+1)/(n*pi) * sin(n*pi*x/L) * cos(n*pi*a*t/L)",
     "L": 2.0,
@@ -76,13 +58,11 @@ DEFAULTS = {
     "t_max": 4.0,
 }
 
-# ---------------------------------------------------------------------------
-# Parser de la expresión
-# ---------------------------------------------------------------------------
+
 X_SYM = sp.Symbol("x", real=True)
 T_SYM = sp.Symbol("t", real=True)
-Y_SYM = sp.Symbol("y", real=True)          # alias de t (segunda variable)
-N_SYM = sp.Symbol("n", integer=True)       # entero: sympy simplifica sin(n*pi) = 0
+Y_SYM = sp.Symbol("y", real=True)
+N_SYM = sp.Symbol("n", integer=True)
 L_SYM = sp.Symbol("L", real=True)
 A_SYM = sp.Symbol("a", real=True)
 
@@ -93,7 +73,6 @@ LOCALS = {
 ALLOWED = {X_SYM, T_SYM, N_SYM, L_SYM, A_SYM}
 TRANSFORMS = standard_transformations + (convert_xor, implicit_multiplication_application)
 
-# factorial: math.factorial no acepta floats, así que se reemplaza por una versión propia
 _FACT = sp.Function("fact_")
 _vec_lgamma = np.vectorize(math.lgamma, otypes=[float])
 
@@ -137,14 +116,11 @@ def eval_series(func, X, T, L, a, n_min, n_max):
         for n in range(n_min, n_max + 1):
             term = np.asarray(func(X, T, np.float64(n), L, a))
             if np.iscomplexobj(term):
-                term = term.real  # series complejas (p. ej. exp(I*n*x)): parte real
+                term = term.real  # series complejas
             total += term
     return total
 
-
-# ---------------------------------------------------------------------------
 # Ventana principal
-# ---------------------------------------------------------------------------
 class SeriesApp(QMainWindow):
     NX = 200            # puntos en x para la superficie
     NT = 120            # puntos en t para la superficie
@@ -155,17 +131,17 @@ class SeriesApp(QMainWindow):
         self.setWindowTitle("Serie de dos variables  u(x,t) = Σ Tₙ(x,t)")
         self.resize(1250, 800)
 
-        self.func = None       # función numérica compilada
-        self.params = {}       # parámetros usados en la última gráfica
+        self.func = None
+        self.params = {} # parámetros usados en la última gráfica
         self.var2 = "t"
-        self.line3d = None     # línea roja del slider
+        self.line3d = None # línea roja para ver en un tiempo determinado
 
         self.setup_ui()
         self.setup_plot()
         self.apply_config(self.load_config())
-        self.update_plot()     # <- dibuja al abrir, sin tener que pulsar nada
+        self.update_plot()
 
-    # ----- interfaz --------------------------------------------------------
+    # interfaz y boxes
     def make_dspin(self, step=0.1):
         box = QDoubleSpinBox()
         box.setRange(-1e6, 1e6)
@@ -190,7 +166,7 @@ class SeriesApp(QMainWindow):
         form = QFormLayout()
         panel.setLayout(form)
 
-        # Término general
+        # termino general
         form.addRow(QLabel("Término general  T<sub>n</sub>(x, t):"))
         self.in_expr = QLineEdit()
         self.in_expr.setClearButtonEnabled(True)
@@ -208,7 +184,7 @@ class SeriesApp(QMainWindow):
         hint.setStyleSheet("color: gray;")
         form.addRow(hint)
 
-        # Parámetros numéricos
+        # parametros numéricos
         self.spins = {
             "L": self.make_dspin(),
             "a": self.make_dspin(),
@@ -238,7 +214,7 @@ class SeriesApp(QMainWindow):
         buttons.addWidget(self.btn_save)
         form.addRow(buttons)
 
-        # Slider de la segunda variable
+        # slider de la segunda variable
         self.slider_t = QSlider(Qt.Orientation.Horizontal)
         self.slider_t.setRange(0, self.SLIDER_STEPS)
         self.slider_t.setValue(0)
@@ -246,12 +222,12 @@ class SeriesApp(QMainWindow):
         self.label_t = QLabel("t = 0.000")
         form.addRow(self.label_t, self.slider_t)
 
-        # Mensajes
+        #mensajes
         self.status = QLabel("")
         self.status.setWordWrap(True)
         form.addRow(self.status)
 
-        # Gráfico
+        #grafico
         plot_panel = QWidget()
         plot_layout = QVBoxLayout(plot_panel)
         self.fig = Figure(figsize=(8, 6))
@@ -271,7 +247,7 @@ class SeriesApp(QMainWindow):
         self.status.setStyleSheet("color: #c62828;" if error else "color: #2e7d32;")
         self.status.setText(msg)
 
-    # ----- guardado / carga ------------------------------------------------
+    #guardado de config
     def load_config(self):
         cfg = dict(DEFAULTS)
         try:
@@ -310,7 +286,7 @@ class SeriesApp(QMainWindow):
             return
         self.set_status(f"Función guardada en {CONFIG_FILE.name}")
 
-    # ----- lectura y validación de parámetros --------------------------------
+   
     def read_params(self):
         p = {key: box.value() for key, box in self.spins.items()}
         if p["n_min"] > p["n_max"]:
@@ -321,7 +297,7 @@ class SeriesApp(QMainWindow):
             raise ValueError("'t desde' debe ser menor que 't hasta'.")
         return p
 
-    # ----- gráfico -----------------------------------------------------------
+   
     def update_plot(self, *_):
         """Recalcula y dibuja toda la superficie (botón, Enter al escribir)."""
         try:
@@ -343,7 +319,7 @@ class SeriesApp(QMainWindow):
 
         self.func, self.params, self.var2 = func, params, var2
 
-        elev, azim = self.ax.elev, self.ax.azim      # conserva la rotación del usuario
+        elev, azim = self.ax.elev, self.ax.azim      # conserva la rotacion
         self.ax.clear()
         self.ax.view_init(elev=elev, azim=azim)
         self.ax.set_xlabel("x")
@@ -357,7 +333,7 @@ class SeriesApp(QMainWindow):
                              rcount=self.NT, ccount=self.NX)
 
         self.line3d = None
-        self.update_time_line()        # crea la línea roja y refresca el canvas
+        self.update_time_line()        # crea la línea roja y actualiza el canvas
         self.set_status(f"Graficado correctamente ({n_terms} términos).")
 
     def update_time_line(self, *_):
