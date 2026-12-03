@@ -30,7 +30,7 @@ Clone el repositorio en el directorio deseado (por ejemplo su directorio persona
 
 en bash:
 cd ~
-git clone (URL de la pagina del repositorio)
+git clone https://github.com/lautilopezzz1509-ops/graficaED
 cd graficaED
 ls
 
