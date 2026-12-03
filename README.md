@@ -3,16 +3,16 @@
 
 
 ## Descripcion
-Aplicacion de escritorio con interfaz grafica (Qt) que representa en tres dimensiones una funcion u(x,t) definida como una serie de n terminos
-El usuario ingresa el termino general T_n(x,t) como texto, selecciona el rango de n y el programa genera la superficie correspondiente. La funcion ingresada puede guardarse para que se cargue automaticamente en la proxima ejecucion.
+Graficadora que muestra una funcion de dos variables independientes hecha para la actividad del coloquio de Variable Compleja y Ecuaciones Diferenciales.
+El usuario ingresa el termino general U_n(x,t) como texto, selecciona el rango de n y el programa genera la superficie correspondiente. La funcion ingresada puede guardarse para que se cargue automaticamente en la proxima ejecucion.
 
 
 
 ## Requisitos
-- Sistema operativo Linux, preferentemente Ubuntu o Debian. Mi ejecución se hizo enteramente en Debian 13.
+- Sistema operativo Linux, preferentemente Ubuntu o Debian. Mi ejecución se efectuo enteramente en Debian 13.
 - No es útil usar Google Colab por cuestiones de la interfaz gráfica.
-- Se necesita Python 3.1 o superior, Git y un entorno virtual (venv)
-- Tener Visual Studio Code instalado (opcional)
+- Se necesita Python 3.1 o superior, Git y un entorno virtual (venv).
+- Tener Visual Studio Code instalado (opcional).
 
 
 
@@ -26,7 +26,7 @@ sudo apt install git python3 python3-venv python3-pip libxcb-cursor0
 
 
 ## Obtencion del repositorio
-Clone el repositorio en el directorio deseado (por ejemplo, el directorio personal):
+Clone el repositorio en el directorio deseado (por ejemplo su directorio personal o uno dedicado a python):
 
 en bash:
 cd ~
