@@ -131,11 +131,11 @@ class SeriesApp(QMainWindow):
         self.resize(1250, 900)
 
         self.func = None
-        self.params = {} # parámetros usados en la última gráfica
+        self.params = {} # parámetros usados en la ultima gráfica
         self.var2 = "t"
-        self.line3d = None # línea roja para ver en un tiempo determinado
-        self.line2d = None # perfil de la cuerda u(x, t0) en el gráfico 2D
-        self.u_lim = (-1.0, 1.0) # límites fijos del eje Y del gráfico 2D
+        self.line3d = None # linea roja para ver en un tiempo determinado
+        self.line2d = None # perfil de la cuerda u en el gráfico 2D
+        self.u_lim = (-1.0, 1.0) # limites fijos del eje Y del grafico 2D
 
         self.setup_ui()
         self.setup_plot()
@@ -241,7 +241,7 @@ class SeriesApp(QMainWindow):
         main.addWidget(plot_panel, 1)
 
     def setup_plot(self):
-        # dos graficos apilados: 3D arriba, 2D (posición de la cuerda) abajo
+        # dos graficos apilados 3D arriba 2D abajo
         gs = self.fig.add_gridspec(2, 1, height_ratios=[3, 2], hspace=0.3)
         self.ax = self.fig.add_subplot(gs[0], projection="3d")
         self.ax2 = self.fig.add_subplot(gs[1])
@@ -323,7 +323,7 @@ class SeriesApp(QMainWindow):
 
         self.func, self.params, self.var2 = func, params, var2
 
-        # ---- grafico 3D ----
+        # grafico 3D
         elev, azim = self.ax.elev, self.ax.azim      # conserva la rotacion
         self.ax.clear()
         self.ax.view_init(elev=elev, azim=azim)
@@ -337,7 +337,7 @@ class SeriesApp(QMainWindow):
         self.ax.plot_surface(X, T, U, cmap="viridis", edgecolor="none", alpha=0.85,
                              rcount=self.NT, ccount=self.NX)
 
-        # ---- grafico 2D: ejes fijos para que se vea bien el movimiento ----
+        # grafico 2D
         u_min, u_max = float(U.min()), float(U.max())
         span = u_max - u_min
         pad = 1.0 if span < 1e-12 else 0.08 * span
@@ -353,7 +353,7 @@ class SeriesApp(QMainWindow):
 
         self.line3d = None
         self.line2d = None
-        self.update_time_line()        # crea las líneas rojas y actualiza el canvas
+        self.update_time_line()        # crea las lineas rojas y actualiza el canvas
         self.set_status(f"Graficado correctamente ({n_terms} términos).")
 
     def update_time_line(self, *_):
@@ -387,7 +387,7 @@ class SeriesApp(QMainWindow):
 
         self.canvas.draw_idle()
 
-
+#ejecutar la interfaz
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     window = SeriesApp()
