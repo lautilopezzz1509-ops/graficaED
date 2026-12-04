@@ -1,4 +1,3 @@
-
 import os
 
 
@@ -128,13 +127,15 @@ class SeriesApp(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Serie de dos variables  u(x,t) = Σ Tₙ(x,t)")
-        self.resize(1250, 800)
+        self.setWindowTitle("Serie de dos variables  u(x,t) = Σ Uₙ(x,t)")
+        self.resize(1250, 900)
 
         self.func = None
         self.params = {} # parámetros usados en la última gráfica
         self.var2 = "t"
         self.line3d = None # línea roja para ver en un tiempo determinado
+        self.line2d = None # perfil de la cuerda u(x, t0) en el gráfico 2D
+        self.u_lim = (-1.0, 1.0) # límites fijos del eje Y del gráfico 2D
 
         self.setup_ui()
         self.setup_plot()
@@ -161,13 +162,13 @@ class SeriesApp(QMainWindow):
         self.setCentralWidget(central)
         main = QHBoxLayout(central)
 
-        panel = QGroupBox("Serie  u(x,t) = Σ Tₙ(x,t)")
+        panel = QGroupBox("Serie  u(x,t) = Σ Uₙ(x,t)")
         panel.setFixedWidth(410)
         form = QFormLayout()
         panel.setLayout(form)
 
         # termino general
-        form.addRow(QLabel("Término general  T<sub>n</sub>(x, t):"))
+        form.addRow(QLabel("Término general  U<sub>n</sub>(x, t):"))
         self.in_expr = QLineEdit()
         self.in_expr.setClearButtonEnabled(True)
         self.in_expr.setPlaceholderText("Ej: sin(n*pi*x/L)*exp(-n**2*t)/n")
@@ -230,7 +231,7 @@ class SeriesApp(QMainWindow):
         #grafico
         plot_panel = QWidget()
         plot_layout = QVBoxLayout(plot_panel)
-        self.fig = Figure(figsize=(8, 6))
+        self.fig = Figure(figsize=(8, 8))
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
         plot_layout.addWidget(self.toolbar)
@@ -240,8 +241,11 @@ class SeriesApp(QMainWindow):
         main.addWidget(plot_panel, 1)
 
     def setup_plot(self):
-        self.ax = self.fig.add_subplot(111, projection="3d")
-        self.fig.subplots_adjust(left=0.02, right=0.98, bottom=0.02, top=0.95)
+        # dos graficos apilados: 3D arriba, 2D (posición de la cuerda) abajo
+        gs = self.fig.add_gridspec(2, 1, height_ratios=[3, 2], hspace=0.3)
+        self.ax = self.fig.add_subplot(gs[0], projection="3d")
+        self.ax2 = self.fig.add_subplot(gs[1])
+        self.fig.subplots_adjust(left=0.08, right=0.97, bottom=0.08, top=0.95)
 
     def set_status(self, msg, error=False):
         self.status.setStyleSheet("color: #c62828;" if error else "color: #2e7d32;")
@@ -319,6 +323,7 @@ class SeriesApp(QMainWindow):
 
         self.func, self.params, self.var2 = func, params, var2
 
+        # ---- grafico 3D ----
         elev, azim = self.ax.elev, self.ax.azim      # conserva la rotacion
         self.ax.clear()
         self.ax.view_init(elev=elev, azim=azim)
@@ -332,12 +337,27 @@ class SeriesApp(QMainWindow):
         self.ax.plot_surface(X, T, U, cmap="viridis", edgecolor="none", alpha=0.85,
                              rcount=self.NT, ccount=self.NX)
 
+        # ---- grafico 2D: ejes fijos para que se vea bien el movimiento ----
+        u_min, u_max = float(U.min()), float(U.max())
+        span = u_max - u_min
+        pad = 1.0 if span < 1e-12 else 0.08 * span
+        self.u_lim = (u_min - pad, u_max + pad)
+
+        self.ax2.clear()
+        self.ax2.set_xlim(params["x_min"], params["x_max"])
+        self.ax2.set_ylim(*self.u_lim)
+        self.ax2.set_xlabel("x")
+        self.ax2.set_ylabel(f"u(x,{var2})")
+        self.ax2.grid(True, alpha=0.3)
+        self.ax2.axhline(0, color="gray", linewidth=0.8)
+
         self.line3d = None
-        self.update_time_line()        # crea la línea roja y actualiza el canvas
+        self.line2d = None
+        self.update_time_line()        # crea las líneas rojas y actualiza el canvas
         self.set_status(f"Graficado correctamente ({n_terms} términos).")
 
     def update_time_line(self, *_):
-        """Mueve solo la línea roja (rápido: no recalcula la superficie)."""
+        """Mueve solo las líneas rojas (rápido: no recalcula la superficie)."""
         if self.func is None:
             return
         p = self.params
@@ -352,10 +372,19 @@ class SeriesApp(QMainWindow):
             return
         ys = np.full_like(xs, t0)
 
+        # linea roja en el grafico 3D
         if self.line3d is None:
             (self.line3d,) = self.ax.plot(xs, ys, us, color="red", linewidth=3)
         else:
             self.line3d.set_data_3d(xs, ys, us)
+
+        # perfil de la cuerda en el instante elegido (grafico 2D)
+        if self.line2d is None:
+            (self.line2d,) = self.ax2.plot(xs, us, color="red", linewidth=2)
+        else:
+            self.line2d.set_data(xs, us)
+        self.ax2.set_title(f"Posición de la cuerda en {self.var2} = {t0:.3f}")
+
         self.canvas.draw_idle()
 
 
