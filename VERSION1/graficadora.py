@@ -25,6 +25,7 @@ from mpl_toolkits.mplot3d import Axes3D
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
@@ -55,6 +56,7 @@ DEFAULTS = {
     "x_max": 2.0,
     "t_min": 0.0,
     "t_max": 4.0,
+    "auto_ranges": True,
 }
 
 
@@ -136,6 +138,7 @@ class SeriesApp(QMainWindow):
         self.line3d = None # linea roja para ver en un tiempo determinado
         self.line2d = None # perfil de la cuerda u en el gráfico 2D
         self.u_lim = (-1.0, 1.0) # limites fijos del eje Y del grafico 2D
+        self._loading = False # evita ajustes automáticos mientras se carga la config
 
         self.setup_ui()
         self.setup_plot()
@@ -198,6 +201,17 @@ class SeriesApp(QMainWindow):
         }
         form.addRow("Longitud L:", self.spins["L"])
         form.addRow("Constante a:", self.spins["a"])
+
+        # ajuste automatico de los rangos segun L y a
+        self.chk_auto = QCheckBox("Ajustar rangos de x y t a L y a")
+        self.chk_auto.setToolTip(
+            "x: de x desde hasta L   |   t: de t desde hasta 4L/a (dos períodos)"
+        )
+        self.chk_auto.toggled.connect(self.sync_ranges)
+        self.spins["L"].valueChanged.connect(self.sync_ranges)
+        self.spins["a"].valueChanged.connect(self.sync_ranges)
+        form.addRow(self.chk_auto)
+
         form.addRow("n desde:", self.spins["n_min"])
         form.addRow("n hasta (N):", self.spins["n_max"])
         form.addRow("x desde:", self.spins["x_min"])
@@ -251,6 +265,19 @@ class SeriesApp(QMainWindow):
         self.status.setStyleSheet("color: #c62828;" if error else "color: #2e7d32;")
         self.status.setText(msg)
 
+    def sync_ranges(self, *_):
+        """Si el ajuste automático está activo: x llega hasta L y t hasta 4L/a."""
+        if self._loading or not self.chk_auto.isChecked():
+            return
+        L = self.spins["L"].value()
+        a = abs(self.spins["a"].value())
+        if L > self.spins["x_min"].value():
+            self.spins["x_max"].setValue(L)
+        if L > 0 and a > 0:
+            t_end = 4.0 * L / a
+            if t_end > self.spins["t_min"].value():
+                self.spins["t_max"].setValue(t_end)
+
     #guardado de config
     def load_config(self):
         cfg = dict(DEFAULTS)
@@ -269,9 +296,14 @@ class SeriesApp(QMainWindow):
         return cfg
 
     def apply_config(self, cfg):
-        self.in_expr.setText(cfg["expr"])
-        for key, box in self.spins.items():
-            box.setValue(cfg[key])
+        self._loading = True
+        try:
+            self.in_expr.setText(cfg["expr"])
+            for key, box in self.spins.items():
+                box.setValue(cfg[key])
+            self.chk_auto.setChecked(cfg["auto_ranges"])
+        finally:
+            self._loading = False
 
     def save_config(self):
         try:
@@ -281,6 +313,7 @@ class SeriesApp(QMainWindow):
             return
         cfg = {"expr": self.in_expr.text().strip()}
         cfg.update({key: box.value() for key, box in self.spins.items()})
+        cfg["auto_ranges"] = self.chk_auto.isChecked()
         try:
             CONFIG_FILE.write_text(
                 json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8"
